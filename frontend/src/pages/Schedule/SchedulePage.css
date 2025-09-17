@@ -1,0 +1,12 @@
+/**
+ * Salon Booking System - Schedule Page Styles
+ */
+
+.schedule-page {
+  padding: 2rem;
+}
+
+.schedule-page h1 {
+  color: var(--pink-800);
+  margin-bottom: 1rem;
+}

@@ -1,0 +1,12 @@
+/**
+ * Salon Booking System - Wallet Page Styles
+ */
+
+.wallet-page {
+  padding: 2rem;
+}
+
+.wallet-page h1 {
+  color: var(--pink-800);
+  margin-bottom: 1rem;
+}

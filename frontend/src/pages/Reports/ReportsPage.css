@@ -1,0 +1,12 @@
+/**
+ * Salon Booking System - Reports Page Styles
+ */
+
+.reports-page {
+  padding: 2rem;
+}
+
+.reports-page h1 {
+  color: var(--pink-800);
+  margin-bottom: 1rem;
+}

@@ -1,0 +1,12 @@
+/**
+ * Salon Booking System - Booking Page Styles
+ */
+
+.booking-page {
+  padding: 2rem;
+}
+
+.booking-page h1 {
+  color: var(--pink-800);
+  margin-bottom: 1rem;
+}

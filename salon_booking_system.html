@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>美業預約系統 UI 範本（含排班拖拉互動）</title>
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Alpine.js for lightweight interactivity -->
+  <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+  <!-- Chart.js for sales charts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    /* small custom styles for demo */
+    .calendar-cell { min-height: 64px; }
+    .drag-ghost { opacity: 0.6; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+  <header class="bg-white shadow">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
+      <h1 class="text-xl font-bold">美業預約系統範本</h1>
+      <nav class="space-x-4 text-sm">
+        <a href="#booking" class="hover:underline">即時預約</a>
+        <a href="#roster" class="hover:underline">員工排班</a>
+        <a href="#members" class="hover:underline">會員系統</a>
+        <a href="#marketing" class="hover:underline">分群推播</a>
+        <a href="#reports" class="hover:underline">銷售報表</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto p-4 space-y-6">
+
+    <!-- 1) 即時預約 (unchanged) -->
+    <section id="booking" class="bg-white p-6 rounded-lg shadow">
+      <h2 class="text-lg font-semibold">即時預約 (Real-time Booking)</h2>
+      <p class="text-sm text-slate-500">示範介面 — 可串接 WebSocket 或 Server-sent events 支援即時狀態。</p>
+      <div class="mt-4 grid md:grid-cols-3 gap-4">
+        <div class="col-span-1 border rounded p-4">
+          <h3 class="font-medium">服務項目</h3>
+          <ul class="mt-2 space-y-2" id="serviceList">
+            <li class="flex items-center justify-between">
+              <div>
+                <div class="font-semibold">剪髮</div>
+                <div class="text-xs text-slate-500">45 分鐘</div>
+              </div>
+              <div class="text-sm">NT$800</div>
+            </li>
+            <li class="flex items-center justify-between">
+              <div>
+                <div class="font-semibold">染髮</div>
+                <div class="text-xs text-slate-500">120 分鐘</div>
+              </div>
+              <div class="text-sm">NT$3000</div>
+            </li>
+            <li class="flex items-center justify-between">
+              <div>
+                <div class="font-semibold">護理</div>
+                <div class="text-xs text-slate-500">60 分鐘</div>
+              </div>
+              <div class="text-sm">NT$1200</div>
+            </li>
+          </ul>
+        </div>
+
+        <div class="col-span-2 border rounded p-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-medium">可預約時段 (今日)</h3>
+              <div class="text-xs text-slate-500">即時更新：顯示其他客戶已預約的時段</div>
+            </div>
+            <div>
+              <button class="px-3 py-1 border rounded text-sm" @click="alert('模擬刷新即時資料')">刷新</button>
+            </div>
+          </div>
+
+          <div class="mt-4 grid grid-cols-3 gap-2">
+            <div class="p-3 rounded border text-center calendar-cell bg-rose-50">09:00<br><span class="text-xs">已被預約</span></div>
+            <div class="p-3 rounded border text-center calendar-cell">09:45<br><span class="text-xs">可預約</span></div>
+            <div class="p-3 rounded border text-center calendar-cell">10:30<br><span class="text-xs">可預約</span></div>
+            <div class="p-3 rounded border text-center calendar-cell bg-rose-50">11:15<br><span class="text-xs">已被預約</span></div>
+            <div class="p-3 rounded border text-center calendar-cell">13:00<br><span class="text-xs">可預約</span></div>
+          </div>
+
+          <div class="mt-4 text-right">
+            <button class="px-4 py-2 bg-indigo-600 text-white rounded" @click="document.getElementById('bookingModal').classList.remove('hidden')">新建預約</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Booking modal (simplified) -->
+      <div id="bookingModal" class="hidden fixed inset-0 bg-black/40 flex items-center justify-center">
+        <div class="bg-white rounded-lg p-6 w-[720px]">
+          <h3 class="text-lg font-medium">新增預約</h3>
+          <form id="bookingForm" class="mt-4 grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-sm">顧客姓名</label>
+              <input class="w-full border rounded p-2" name="name" />
+            </div>
+            <div>
+              <label class="text-sm">聯絡電話</label>
+              <input class="w-full border rounded p-2" name="phone" />
+            </div>
+            <div>
+              <label class="text-sm">服務項目</label>
+              <select class="w-full border rounded p-2" name="service">
+                <option>剪髮</option>
+                <option>染髮</option>
+                <option>護理</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-sm">預約時段</label>
+              <input type="datetime-local" class="w-full border rounded p-2" name="datetime" />
+            </div>
+            <div class="col-span-2 text-right">
+              <button type="button" class="px-4 py-2 mr-2 border rounded" onclick="document.getElementById('bookingModal').classList.add('hidden')">取消</button>
+              <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded">確認預約</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- 2) 員工排班 - 改為包含拖拉互動 -->
+    <section id="roster" class="bg-white p-6 rounded-lg shadow">
+      <h2 class="text-lg font-semibold">員工排班 (Roster / Shift Management)</h2>
+      <p class="text-sm text-slate-500">以週為單位的視覺化排班，支援拖拉（Drag & Drop）。右側員工清單可拖到任一天的時段。</p>
+
+      <div class="mt-4 grid md:grid-cols-3 gap-4">
+        <!-- Schedule grid -->
+        <div class="col-span-2 border rounded p-4">
+          <div class="flex items-center justify-between mb-3">
+            <div class="font-medium">本週排班</div>
+            <div class="text-sm text-slate-500">拖曳員工到時段可建立班表（本範例會儲存在 localStorage）</div>
+          </div>
+
+          <div id="schedule" class="overflow-auto">
+            <table class="w-full table-fixed border-collapse text-sm">
+              <thead>
+                <tr>
+                  <th class="w-1/6 p-2">時段</th>
+                  <th class="p-2">星期一</th>
+                  <th class="p-2">星期二</th>
+                  <th class="p-2">星期三</th>
+                  <th class="p-2">星期四</th>
+                  <th class="p-2">星期五</th>
+                  <th class="p-2">星期六</th>
+                  <th class="p-2">星期日</th>
+                </tr>
+              </thead>
+              <tbody id="scheduleBody">
+                <!-- rows will be rendered by JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <div class="mt-3 flex gap-2">
+            <button id="saveSchedule" class="px-3 py-2 border rounded text-sm">儲存班表</button>
+            <button id="clearSchedule" class="px-3 py-2 border rounded text-sm">清除班表</button>
+          </div>
+        </div>
+
+        <!-- Draggable employee list -->
+        <div class="border rounded p-4">
+          <h3 class="font-medium">員工名單（拖曳到時段）</h3>
+          <div id="employeeList" class="mt-3 space-y-2 text-sm">
+            <!-- employee items are draggable -->
+          </div>
+
+          <div class="mt-4 text-sm text-slate-500">
+            <div>提示：</div>
+            <ul class="list-disc pl-5 mt-1">
+              <li>拖曳員工到格子上放開即可指派。</li>
+              <li>再次拖曳到其它格子會移動該員工的班別。</li>
+              <li>儲存會存到 localStorage；整合後端只要將對應 JSON 發到 API。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3) - 6) 其他功能（保留） -->
+    <section id="members" class="bg-white p-6 rounded-lg shadow">
+      <h2 class="text-lg font-semibold">數位會員系統 (Membership)</h2>
+      <p class="text-sm text-slate-500">會員資料、等級、積分、儲值金、堂票在此管理。</p>
+      <!-- 保留原有內容（畫布中為完整代碼） -->
+      <div class="mt-4 grid md:grid-cols-3 gap-4">
+        <div class="col-span-2 border rounded p-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-medium">會員搜尋 / 列表</h3>
+            <input type="text" placeholder="搜尋姓名/電話" class="border rounded p-2 text-sm" />
+          </div>
+
+          <div class="mt-3 overflow-auto">
+            <table class="w-full text-sm">
+              <thead class="text-slate-600">
+                <tr>
+                  <th class="p-2 text-left">姓名</th>
+                  <th class="p-2 text-left">電話</th>
+                  <th class="p-2 text-left">等級</th>
+                  <th class="p-2 text-left">儲值金</th>
+                  <th class="p-2 text-left">堂票</th>
+                  <th class="p-2 text-left">操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="p-2">陳小姐</td>
+                  <td class="p-2">0912-345-678</td>
+                  <td class="p-2">Gold</td>
+                  <td class="p-2">NT$2,000</td>
+                  <td class="p-2">2 張</td>
+                  <td class="p-2"><button class="px-2 py-1 border rounded text-xs">編輯</button></td>
+                </tr>
+                <tr>
+                  <td class="p-2">王先生</td>
+                  <td class="p-2">0987-123-456</td>
+                  <td class="p-2">Silver</td>
+                  <td class="p-2">NT$500</td>
+                  <td class="p-2">0 張</td>
+                  <td class="p-2"><button class="px-2 py-1 border rounded text-xs">編輯</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="border rounded p-4">
+          <h3 class="font-medium">新增會員 / 儲值</h3>
+          <form id="memberForm" class="mt-3 space-y-2 text-sm">
+            <input class="w-full border rounded p-2" placeholder="姓名" />
+            <input class="w-full border rounded p-2" placeholder="電話" />
+            <div class="flex gap-2">
+              <input class="w-1/2 border rounded p-2" placeholder="初始儲值金" />
+              <input class="w-1/2 border rounded p-2" placeholder="初始堂票數量" />
+            </div>
+            <div class="text-right">
+              <button class="px-3 py-2 bg-green-600 text-white rounded text-sm">建立會員</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section id="marketing" class="bg-white p-6 rounded-lg shadow">
+      <h2 class="text-lg font-semibold">標籤分群推播 (Tagging & Campaign)</h2>
+      <p class="text-sm text-slate-500">把會員打標籤再推播 (例如：高消費、30-40歲、半年未到店)。</p>
+      <div class="mt-4 grid md:grid-cols-2 gap-4">
+        <div class="border rounded p-4">
+          <h3 class="font-medium">標籤管理</h3>
+          <div class="mt-2 space-y-2 text-sm">
+            <div class="flex items-center justify-between">
+              <div>高消費 (LTV)</div>
+              <div><button class="px-2 py-1 border rounded">查看成員</button></div>
+            </div>
+            <div class="flex items-center justify-between">
+              <div>半年未到店</div>
+              <div><button class="px-2 py-1 border rounded">查看成員</button></div>
+            </div>
+            <div class="flex items-center justify-between">
+              <div>生日月</div>
+              <div><button class="px-2 py-1 border rounded">查看成員</button></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="border rounded p-4">
+          <h3 class="font-medium">建立推播活動</h3>
+          <form class="mt-2 text-sm">
+            <label class="block">選擇標籤</label>
+            <select class="w-full border rounded p-2">
+              <option>高消費</option>
+              <option>半年未到店</option>
+              <option>生日月</option>
+            </select>
+            <label class="block mt-2">訊息內容</label>
+            <textarea class="w-full border rounded p-2" rows="4" placeholder="例如：尊敬的會員，生日快樂，本月享有9折優惠..."></textarea>
+            <div class="mt-3 text-right">
+              <button class="px-3 py-2 bg-amber-600 text-white rounded">發送測試</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section id="reports" class="bg-white p-6 rounded-lg shadow">
+      <h2 class="text-lg font-semibold">數位銷售報表 (Sales Dashboard)</h2>
+      <p class="text-sm text-slate-500">示意圖表：營收趨勢、各服務營收構成、儲值金流水。</p>
+      <div class="mt-4 grid md:grid-cols-3 gap-4">
+        <div class="col-span-2 border rounded p-4">
+          <canvas id="revenueChart" height="180"></canvas>
+        </div>
+        <div class="border rounded p-4">
+          <h3 class="font-medium">關鍵數字</h3>
+          <div class="mt-3 space-y-2 text-sm">
+            <div class="flex justify-between"><span>本日營收</span><span>NT$12,800</span></div>
+            <div class="flex justify-between"><span>本月營收</span><span>NT$320,000</span></div>
+            <div class="flex justify-between"><span>已儲值金額</span><span>NT$58,000</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="mt-4">
+        <button id="exportCsv" class="px-3 py-2 border rounded text-sm">匯出 CSV</button>
+      </div>
+    </section>
+
+    <section id="wallet" class="bg-white p-6 rounded-lg shadow">
+      <h2 class="text-lg font-semibold">儲值金與堂票管理 (Wallet & Vouchers)</h2>
+      <p class="text-sm text-slate-500">支援儲值、消費扣款、堂票核銷與補發。</p>
+      <div class="mt-4 grid md:grid-cols-2 gap-4">
+        <div class="border rounded p-4">
+          <h3 class="font-medium">儲值記錄</h3>
+          <div class="mt-2 text-sm">
+            <div class="flex justify-between"><div>2025-09-10 - 陳小姐 儲值</div><div>NT$2,000</div></div>
+            <div class="flex justify-between"><div>2025-08-15 - 王先生 儲值</div><div>NT$1,000</div></div>
+          </div>
+        </div>
+        <div class="border rounded p-4">
+          <h3 class="font-medium">堂票管理</h3>
+          <div class="mt-2 text-sm">
+            <div class="flex justify-between"><div>堂票 #TKT-001</div><div>已核銷</div></div>
+            <div class="flex justify-between"><div>堂票 #TKT-002</div><div>未使用</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="text-center text-xs text-slate-500 py-6">範例介面 — 可依需求整合第三方支付、Line/WhatsApp 推播、以及實際後端 API。</footer>
+
+  <script>
+    // ----- Chart demo -----
+    const ctx = document.getElementById('revenueChart');
+    new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: ['2025-04','2025-05','2025-06','2025-07','2025-08','2025-09'],
+        datasets: [{ label: '營收', data: [120000, 150000, 180000, 210000, 250000, 320000], tension: 0.3, fill: false, borderWidth: 2 }]
+      },
+      options: { responsive: true, plugins: {legend:{display:false}} }
+    });
+
+    // ----- Booking form demo -----
+    document.getElementById('bookingForm')?.addEventListener('submit', function(e){
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      alert('已建立預約：' + fd.get('name') + ' - ' + fd.get('service') + ' @ ' + fd.get('datetime'));
+      e.target.reset();
+      document.getElementById('bookingModal').classList.add('hidden');
+    });
+
+    // ----- CSV export demo -----
+    document.getElementById('exportCsv')?.addEventListener('click', function(){
+      const rows = [['日期','項目','金額'], ['2025-09-01','剪髮',800], ['2025-09-05','染髮',3000]];
+      const csvContent = rows.map(r=>r.join(',')).join('
+');
+      const blob = new Blob([csvContent], {type: 'text/csv;charset=utf-8;'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'sales.csv'; a.click(); URL.revokeObjectURL(url);
+    });
+
+    // ----- 排班拖拉互動邏輯 -----
+    (function(){
+      // configuration
+      const times = ['09:00 - 12:00','13:00 - 17:00','18:00 - 21:00'];
+      const days = ['mon','tue','wed','thu','fri','sat','sun'];
+      const employees = [
+        {id:'emp_amy', name:'Amy', role:'資深髮型師'},
+        {id:'emp_ben', name:'Ben', role:'助理'},
+        {id:'emp_cindy', name:'Cindy', role:'髮型師'}
+      ];
+
+      // render employee list
+      const empList = document.getElementById('employeeList');
+      employees.forEach(emp => {
+        const el = document.createElement('div');
+        el.className = 'p-2 border rounded cursor-grab bg-white flex justify-between items-center';
+        el.draggable = true;
+        el.id = emp.id;
+        el.innerHTML = `<div><div class="font-semibold">${emp.name}</div><div class="text-xs text-slate-500">${emp.role}</div></div>`;
+        el.addEventListener('dragstart', (ev)=>{
+          ev.dataTransfer.setData('text/plain', emp.id);
+          ev.dataTransfer.effectAllowed = 'move';
+          requestAnimationFrame(()=> el.classList.add('drag-ghost'));
+        });
+        el.addEventListener('dragend', ()=> el.classList.remove('drag-ghost'));
+        empList.appendChild(el);
+      });
+
+      // build schedule grid cells
+      const tbody = document.getElementById('scheduleBody');
+      times.forEach((time, rIdx) => {
+        const tr = document.createElement('tr');
+        const timeCell = document.createElement('td');
+        timeCell.className = 'p-2 border';
+        timeCell.textContent = time;
+        tr.appendChild(timeCell);
+        days.forEach(day => {
+          const td = document.createElement('td');
+          td.className = 'p-2 border align-top h-20 min-w-[120px]';
+          td.dataset.day = day;
+          td.dataset.time = time;
+          td.addEventListener('dragover', (e)=>{ e.preventDefault(); e.dataTransfer.dropEffect = 'move'; td.classList.add('bg-slate-50'); });
+          td.addEventListener('dragleave', ()=> td.classList.remove('bg-slate-50'));
+          td.addEventListener('drop', (e)=>{
+            e.preventDefault(); td.classList.remove('bg-slate-50');
+            const empId = e.dataTransfer.getData('text/plain');
+            if(!empId) return;
+            assignEmployeeToCell(empId, day, time);
+          });
+          // cell content container
+          const cellInner = document.createElement('div');
+          cellInner.className = 'cell-inner min-h-[48px]';
+          td.appendChild(cellInner);
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+
+      // helper: load / save schedule from localStorage
+      function loadSchedule(){
+        const raw = localStorage.getItem('demo_schedule');
+        return raw ? JSON.parse(raw) : {};
+      }
+      function saveSchedule(obj){ localStorage.setItem('demo_schedule', JSON.stringify(obj)); }
+
+      function renderSchedule(){
+        const schedule = loadSchedule();
+        // clear all cells
+        document.querySelectorAll('#scheduleBody td .cell-inner').forEach(ci=> ci.innerHTML='');
+        // place employees
+        Object.keys(schedule).forEach(key => {
+          const [day,time] = key.split('|');
+          const empId = schedule[key];
+          const cell = document.querySelector(`#scheduleBody td[data-day="${day}"][data-time="${time}"] .cell-inner`);
+          if(cell){
+            const emp = document.getElementById(empId);
+            const clone = document.createElement('div');
+            clone.className = 'p-1 rounded border bg-white flex justify-between items-center gap-2 mb-1';
+            clone.draggable = true;
+            clone.dataset.empId = empId;
+            clone.innerHTML = `<div class="text-sm">${emp.querySelector('.font-semibold').textContent}</div><button class="text-xs px-2 py-1 border rounded">移除</button>`;
+            // enable dragging to move between cells
+            clone.addEventListener('dragstart', (ev)=>{ ev.dataTransfer.setData('text/plain', empId); ev.dataTransfer.effectAllowed='move'; requestAnimationFrame(()=> clone.classList.add('drag-ghost')); });
+            clone.addEventListener('dragend', ()=> clone.classList.remove('drag-ghost'));
+            // remove button
+            clone.querySelector('button')?.addEventListener('click', ()=>{
+              removeAssignment(empId, day, time);
+            });
+            cell.appendChild(clone);
+          }
+        });
+      }
+
+      function assignEmployeeToCell(empId, day, time){
+        const schedule = loadSchedule();
+        // ensure unique: employee can only be in one cell at a time in this demo
+        for(const k of Object.keys(schedule)){
+          if(schedule[k] === empId) delete schedule[k];
+        }
+        schedule[`${day}|${time}`] = empId;
+        saveSchedule(schedule);
+        renderSchedule();
+      }
+
+      function removeAssignment(empId, day, time){
+        const schedule = loadSchedule();
+        delete schedule[`${day}|${time}`];
+        saveSchedule(schedule);
+        renderSchedule();
+      }
+
+      // save / clear buttons
+      document.getElementById('saveSchedule').addEventListener('click', ()=>{
+        // in production: POST schedule JSON to backend endpoint
+        alert('班表已儲存（localStorage 示範）');
+      });
+      document.getElementById('clearSchedule').addEventListener('click', ()=>{
+        if(confirm('確定要清除班表？')){ localStorage.removeItem('demo_schedule'); renderSchedule(); }
+      });
+
+      // initial render
+      renderSchedule();
+
+    })();
+
+    // Notes for integration
+    console.log('This is a UI demo. To persist to backend, send the schedule JSON to your API (e.g. POST /api/schedule) and broadcast updates to connected clients via WebSocket.');
+  </script>
+</body>
+</html>

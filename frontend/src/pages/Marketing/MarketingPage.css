@@ -1,0 +1,12 @@
+/**
+ * Salon Booking System - Marketing Page Styles
+ */
+
+.marketing-page {
+  padding: 2rem;
+}
+
+.marketing-page h1 {
+  color: var(--pink-800);
+  margin-bottom: 1rem;
+}
